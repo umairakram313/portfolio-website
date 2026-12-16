@@ -1,15 +1,12 @@
 import { CURRENTS } from "../../content"
+import SpotifyEmbed, { toSpotifyUri } from "./SpotifyEmbed"
 
 type CurrentlySectionProps = {
-  activeListeningUrl: string | null
-  listeningTrackPlaying: boolean
-  onToggleListeningTrack: (url: string) => void
+  onExternalPlaybackChange: (playing: boolean) => void
 }
 
 export default function CurrentlySection({
-  activeListeningUrl,
-  listeningTrackPlaying,
-  onToggleListeningTrack,
+  onExternalPlaybackChange,
 }: CurrentlySectionProps) {
   const currentSignals = [...CURRENTS].sort((a, b) => a.order - b.order)
 
@@ -30,44 +27,42 @@ export default function CurrentlySection({
       </header>
 
       <div className="currently-desk" role="list">
-        {currentSignals.map((signal) => (
-          <article
-            key={signal.id}
-            role="listitem"
-            className={`current-signal current-signal-${signal.presentation} current-signal-${signal.priority}`}
-          >
-            <p className="current-signal-label">{signal.label}</p>
-            <div className="current-signal-body">
-              <h3>
-                {signal.destination ? (
-                  <a href={signal.destination}>{signal.primary}</a>
+        {currentSignals.map((signal) => {
+          const spotifyUri = signal.spotifyPlaylistUrl
+            ? toSpotifyUri(signal.spotifyPlaylistUrl)
+            : null
+
+          return (
+            <article
+              key={signal.id}
+              role="listitem"
+              className={`current-signal current-signal-${signal.presentation} current-signal-${signal.priority}`}
+            >
+              <p className="current-signal-label">{signal.label}</p>
+              <div className="current-signal-body">
+                {spotifyUri ? (
+                  <SpotifyEmbed
+                    uri={spotifyUri}
+                    title="Currently listening on Spotify"
+                    onPlayingChange={onExternalPlaybackChange}
+                  />
                 ) : (
-                  signal.primary
+                  <>
+                    <h3>
+                      {signal.destination ? (
+                        <a href={signal.destination}>{signal.primary}</a>
+                      ) : (
+                        signal.primary
+                      )}
+                    </h3>
+                    <p>{signal.secondary}</p>
+                  </>
                 )}
-              </h3>
-              <p>{signal.secondary}</p>
-              {signal.listenUrl && (
-                <button
-                  type="button"
-                  className="current-signal-listen-link"
-                  onClick={() => onToggleListeningTrack(signal.listenUrl!)}
-                  aria-pressed={
-                    listeningTrackPlaying &&
-                    activeListeningUrl === signal.listenUrl
-                  }
-                  data-audio-control
-                >
-                  {listeningTrackPlaying &&
-                  activeListeningUrl === signal.listenUrl
-                    ? "Stop"
-                    : "Play"}{" "}
-                  <span aria-hidden="true">↗</span>
-                </button>
-              )}
-            </div>
-            <span className="current-signal-mark" aria-hidden="true" />
-          </article>
-        ))}
+              </div>
+              <span className="current-signal-mark" aria-hidden="true" />
+            </article>
+          )
+        })}
       </div>
     </section>
   )

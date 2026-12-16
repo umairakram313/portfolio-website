@@ -9,7 +9,7 @@ const UNLOCK_LISTENER_OPTIONS = { capture: true, passive: true } as const
 
 type AudioController = {
   setBackgroundEnabled: (enabled: boolean) => void
-  toggleListeningTrack: (url: string) => void
+  setExternalPlaying: (playing: boolean) => void
 }
 
 function readInitialSoundPreference() {
@@ -25,318 +25,147 @@ function clampVolume(volume: number) {
   return Math.min(Math.max(volume, 0), 1)
 }
 
+/**
+ * Plays the looping site soundtrack. Browsers block audio until the visitor
+ * interacts, so playback starts on the first click, tap or key press.
+ * While another player on the page (the Spotify embed) is playing, the
+ * soundtrack fades out and resumes when that player stops.
+ */
 export default function useBackgroundAudio() {
   const [soundEnabled, setSoundEnabled] = useState(readInitialSoundPreference)
-  const [activeListeningUrl, setActiveListeningUrl] = useState<string | null>(
-    null,
-  )
-  const [listeningTrackPlaying, setListeningTrackPlaying] = useState(false)
   const soundEnabledRef = useRef(soundEnabled)
-  const activeListeningUrlRef = useRef<string | null>(null)
   const controllerRef = useRef<AudioController | null>(null)
 
   useEffect(() => {
     const backgroundAudio = new Audio(SOUNDTRACK_URL)
-    let listeningAudio: HTMLAudioElement | null = null
-    let backgroundFadeFrame = 0
-    let listeningFadeFrame = 0
+    let fadeFrame = 0
     let listeningForUnlock = false
-    let backgroundPlayInFlight = false
-    let unlockPlayInFlight = false
-    let backgroundRequestId = 0
-    let listeningRequestId = 0
+    let playInFlight = false
+    let requestId = 0
+    let externalPlaying = false
     let disposed = false
 
     backgroundAudio.loop = true
     backgroundAudio.preload = "auto"
     backgroundAudio.volume = 0
-    backgroundAudio.defaultMuted = false
-    backgroundAudio.muted = false
     backgroundAudio.load()
 
-    function cancelBackgroundFade() {
-      if (backgroundFadeFrame) {
-        window.cancelAnimationFrame(backgroundFadeFrame)
-      }
-      backgroundFadeFrame = 0
+    function canPlay() {
+      return !disposed && soundEnabledRef.current && !externalPlaying
     }
 
-    function cancelListeningFade() {
-      if (listeningFadeFrame) window.cancelAnimationFrame(listeningFadeFrame)
-      listeningFadeFrame = 0
+    function cancelFade() {
+      if (fadeFrame) window.cancelAnimationFrame(fadeFrame)
+      fadeFrame = 0
     }
 
-    function fadeAudio(
-      audio: HTMLAudioElement,
-      targetVolume: number,
-      kind: "background" | "listening",
-      onComplete?: () => void,
-    ) {
-      if (kind === "background") cancelBackgroundFade()
-      else cancelListeningFade()
-
-      const startVolume = audio.volume
+    function fadeTo(targetVolume: number, onComplete?: () => void) {
+      cancelFade()
+      const startVolume = backgroundAudio.volume
       const destination = clampVolume(targetVolume)
       const startedAt = performance.now()
 
-      function updateVolume(now: number) {
+      function step(now: number) {
         const progress = Math.min((now - startedAt) / FADE_DURATION_MS, 1)
-        audio.volume = clampVolume(
+        backgroundAudio.volume = clampVolume(
           startVolume + (destination - startVolume) * progress,
         )
-
         if (progress < 1) {
-          const frame = window.requestAnimationFrame(updateVolume)
-          if (kind === "background") backgroundFadeFrame = frame
-          else listeningFadeFrame = frame
+          fadeFrame = window.requestAnimationFrame(step)
         } else {
-          if (kind === "background") backgroundFadeFrame = 0
-          else listeningFadeFrame = 0
+          fadeFrame = 0
           onComplete?.()
         }
       }
 
-      const frame = window.requestAnimationFrame(updateVolume)
-      if (kind === "background") backgroundFadeFrame = frame
-      else listeningFadeFrame = frame
+      fadeFrame = window.requestAnimationFrame(step)
+    }
+
+    function fadeOutAndPause() {
+      ++requestId
+      playInFlight = false
+      removeUnlockListeners()
+      if (backgroundAudio.paused) {
+        backgroundAudio.volume = 0
+      } else {
+        fadeTo(0, () => backgroundAudio.pause())
+      }
     }
 
     function removeUnlockListeners() {
       if (!listeningForUnlock) return
       for (const eventName of UNLOCK_EVENTS) {
-        document.removeEventListener(
-          eventName,
-          handleUnlock,
-          UNLOCK_LISTENER_OPTIONS,
-        )
+        document.removeEventListener(eventName, handleUnlock, UNLOCK_LISTENER_OPTIONS)
       }
       listeningForUnlock = false
     }
 
     function addUnlockListeners() {
-      if (listeningForUnlock || disposed || !soundEnabledRef.current) return
+      if (listeningForUnlock || !canPlay()) return
       for (const eventName of UNLOCK_EVENTS) {
-        document.addEventListener(
-          eventName,
-          handleUnlock,
-          UNLOCK_LISTENER_OPTIONS,
-        )
+        document.addEventListener(eventName, handleUnlock, UNLOCK_LISTENER_OPTIONS)
       }
       listeningForUnlock = true
     }
 
-    function prepareBackgroundPlayback() {
-      const requestId = ++backgroundRequestId
-      backgroundPlayInFlight = true
-      cancelBackgroundFade()
+    function play() {
+      if (!canPlay() || playInFlight) return
+      const thisRequest = ++requestId
+      playInFlight = true
+      cancelFade()
       backgroundAudio.volume = 0
-      backgroundAudio.defaultMuted = false
-      backgroundAudio.muted = false
-      return requestId
-    }
 
-    function handleBackgroundPlayback(
-      playback: Promise<void>,
-      requestId: number,
-      fromUnlock = false,
-    ) {
-      void playback
+      backgroundAudio
+        .play()
         .then(() => {
-          if (
-            disposed ||
-            requestId !== backgroundRequestId ||
-            !soundEnabledRef.current ||
-            listeningAudio
-          ) {
+          if (thisRequest !== requestId || !canPlay()) {
             backgroundAudio.pause()
             return
           }
           removeUnlockListeners()
-          fadeAudio(backgroundAudio, 1, "background")
+          fadeTo(1)
         })
         .catch(() => {
-          if (
-            !disposed &&
-            requestId === backgroundRequestId &&
-            soundEnabledRef.current
-          ) {
-            addUnlockListeners()
-          }
+          if (thisRequest === requestId) addUnlockListeners()
         })
         .finally(() => {
-          if (fromUnlock) unlockPlayInFlight = false
-          if (requestId === backgroundRequestId) {
-            backgroundPlayInFlight = false
-          }
+          if (thisRequest === requestId) playInFlight = false
         })
-    }
-
-    function startBackgroundAudio() {
-      if (
-        disposed ||
-        !soundEnabledRef.current ||
-        listeningAudio ||
-        backgroundPlayInFlight
-      ) {
-        return Promise.resolve()
-      }
-
-      const requestId = prepareBackgroundPlayback()
-      const playback = backgroundAudio.play()
-      handleBackgroundPlayback(playback, requestId)
-      return playback
     }
 
     function handleUnlock(event: Event) {
-      if (!soundEnabledRef.current || listeningAudio || unlockPlayInFlight) {
-        return
-      }
       const target = event.target
       if (target instanceof Element && target.closest("[data-audio-control]")) {
         return
       }
-
-      unlockPlayInFlight = true
-      const requestId = prepareBackgroundPlayback()
-      const playback = backgroundAudio.play()
-      handleBackgroundPlayback(playback, requestId, true)
-    }
-
-    function resumeBackground() {
-      if (soundEnabledRef.current && !disposed) {
-        void startBackgroundAudio()
-      }
-    }
-
-    function finishListeningTrack(requestId: number) {
-      if (requestId !== listeningRequestId) return
-      cancelListeningFade()
-      if (listeningAudio) {
-        listeningAudio.pause()
-        listeningAudio.currentTime = 0
-        listeningAudio.src = ""
-        listeningAudio = null
-      }
-      activeListeningUrlRef.current = null
-      setActiveListeningUrl(null)
-      setListeningTrackPlaying(false)
-      resumeBackground()
-    }
-
-    function stopListeningTrack() {
-      if (!listeningAudio) return
-      const audio = listeningAudio
-      const requestId = ++listeningRequestId
-
-      if (soundEnabledRef.current) {
-        backgroundAudio.volume = 0
-        void backgroundAudio.play().catch(addUnlockListeners)
-      }
-      fadeAudio(audio, 0, "listening", () => finishListeningTrack(requestId))
-    }
-
-    async function startListeningTrack(url: string) {
-      const requestId = ++listeningRequestId
-      removeUnlockListeners()
-      ++backgroundRequestId
-      backgroundPlayInFlight = false
-      cancelBackgroundFade()
-      backgroundAudio.muted = false
-
-      if (listeningAudio) {
-        cancelListeningFade()
-        listeningAudio.pause()
-        listeningAudio.src = ""
-      }
-
-      const audio = new Audio(url)
-      listeningAudio = audio
-      activeListeningUrlRef.current = url
-      audio.preload = "auto"
-      audio.volume = 0
-      audio.addEventListener("ended", () => finishListeningTrack(requestId), {
-        once: true,
-      })
-      setActiveListeningUrl(url)
-
-      try {
-        await audio.play()
-        if (disposed || requestId !== listeningRequestId) {
-          audio.pause()
-          return
-        }
-
-        setListeningTrackPlaying(true)
-        if (backgroundAudio.paused) {
-          fadeAudio(audio, 1, "listening")
-        } else {
-          fadeAudio(backgroundAudio, 0, "background", () => {
-            backgroundAudio.pause()
-            if (requestId === listeningRequestId) {
-              fadeAudio(audio, 1, "listening")
-            }
-          })
-        }
-      } catch {
-        if (requestId === listeningRequestId) {
-          listeningAudio = null
-          activeListeningUrlRef.current = null
-          audio.src = ""
-          setActiveListeningUrl(null)
-          setListeningTrackPlaying(false)
-          resumeBackground()
-        }
-      }
+      play()
     }
 
     controllerRef.current = {
       setBackgroundEnabled(enabled) {
-        ++backgroundRequestId
-        backgroundPlayInFlight = false
-        cancelBackgroundFade()
-        backgroundAudio.defaultMuted = false
-        backgroundAudio.muted = false
-
-        if (!enabled) {
-          removeUnlockListeners()
-          if (backgroundAudio.paused) {
-            backgroundAudio.volume = 0
-          } else {
-            fadeAudio(backgroundAudio, 0, "background", () => {
-              backgroundAudio.pause()
-            })
-          }
-        } else if (!listeningAudio) {
-          void startBackgroundAudio()
-        }
+        if (enabled) play()
+        else fadeOutAndPause()
       },
-      toggleListeningTrack(url) {
-        if (listeningAudio && activeListeningUrlRef.current === url) {
-          stopListeningTrack()
-        } else {
-          void startListeningTrack(url)
-        }
+      setExternalPlaying(playing) {
+        if (playing === externalPlaying) return
+        externalPlaying = playing
+        if (playing) fadeOutAndPause()
+        else play()
       },
     }
 
     if (soundEnabledRef.current) {
       addUnlockListeners()
-      void startBackgroundAudio()
+      play()
     }
 
     return () => {
       disposed = true
-      ++backgroundRequestId
-      ++listeningRequestId
-      cancelBackgroundFade()
-      cancelListeningFade()
+      ++requestId
+      cancelFade()
       removeUnlockListeners()
       backgroundAudio.pause()
       backgroundAudio.src = ""
-      if (listeningAudio) {
-        listeningAudio.pause()
-        listeningAudio.src = ""
-      }
       controllerRef.current = null
     }
   }, [])
@@ -353,15 +182,9 @@ export default function useBackgroundAudio() {
     controllerRef.current?.setBackgroundEnabled(next)
   }, [])
 
-  const toggleListeningTrack = useCallback((url: string) => {
-    controllerRef.current?.toggleListeningTrack(url)
+  const setExternalPlaying = useCallback((playing: boolean) => {
+    controllerRef.current?.setExternalPlaying(playing)
   }, [])
 
-  return {
-    soundEnabled,
-    toggleSound,
-    activeListeningUrl,
-    listeningTrackPlaying,
-    toggleListeningTrack,
-  }
+  return { soundEnabled, toggleSound, setExternalPlaying }
 }

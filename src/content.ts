@@ -159,11 +159,11 @@ export const EXPERIENCES: Experience[] = [
   {
     role: "Graduate Trainee Engineer — Instrumentation & Control",
     organization: "Engro Powergen Thar Limited (EPTL)",
-    period: "2026 — INCOMING",
+    period: "SEP 2026 — DEC 2026",
     evidence:
-      "Selected for Engro's graduate training program in Instrumentation & Control at EPTL, with onboarding underway.",
+      "Trained in power-plant instrumentation and control: field inspections of transmitters, control valves and process analyzers, Siemens SIMATIC PLC hardware documentation, and outage reporting.",
     category: "ENGINEERING",
-    state: "incoming",
+    state: "past",
     homepage: { order: 1 },
   },
   {
@@ -205,8 +205,7 @@ export type CurrentSignal = {
   destination?: string
   source?: string
   updatedAt?: string
-  integration?: "music"
-  listenUrl?: string
+  spotifyPlaylistUrl?: string
 }
 
 export const CURRENTS: CurrentSignal[] = [
@@ -242,13 +241,16 @@ export const CURRENTS: CurrentSignal[] = [
   {
     id: "listening",
     label: "LISTENING",
+    // Shown when no Spotify playlist is set below.
     primary: "Loser",
     secondary: "Tame Impala",
     order: 4,
     priority: "secondary",
     presentation: "track",
-    integration: "music",
-    listenUrl: `${import.meta.env.BASE_URL}audio/loser.mp3`,
+    // Paste the share link of the one-song Spotify playlist here
+    // (Spotify → playlist → Share → Copy link to playlist).
+    // Change the song in Spotify and the site updates on its own.
+    spotifyPlaylistUrl: "",
   },
   {
     id: "building",
@@ -261,8 +263,8 @@ export const CURRENTS: CurrentSignal[] = [
   },
   {
     id: "between",
-    label: "BETWEEN",
-    primary: "Islamabad → Thar",
+    label: "BASED IN",
+    primary: "Islamabad",
     secondary: "Pakistan",
     order: 6,
     priority: "secondary",

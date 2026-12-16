@@ -23,13 +23,8 @@ function shouldShowEntryCover() {
 export default function App() {
   const [entryCoverVisible, setEntryCoverVisible] =
     useState(shouldShowEntryCover)
-  const {
-    soundEnabled,
-    toggleSound,
-    activeListeningUrl,
-    listeningTrackPlaying,
-    toggleListeningTrack,
-  } = useBackgroundAudio()
+  const { soundEnabled, toggleSound, setExternalPlaying } =
+    useBackgroundAudio()
 
   function handleEntry() {
     try {
@@ -61,11 +56,7 @@ export default function App() {
           <ProjectsSection />
           <ThoughtsSection />
           <ExperienceSection />
-          <CurrentlySection
-            activeListeningUrl={activeListeningUrl}
-            listeningTrackPlaying={listeningTrackPlaying}
-            onToggleListeningTrack={toggleListeningTrack}
-          />
+          <CurrentlySection onExternalPlaybackChange={setExternalPlaying} />
           <SignatureInterlude />
         </main>
         <SiteFooter />

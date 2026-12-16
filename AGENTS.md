@@ -1,41 +1,32 @@
-# figma-make-app
+# Umair Akram — portfolio website
 
-React + Vite + Tailwind CSS project running inside Figma Make.
+Single-page personal site. React 19 + TypeScript, built with Vite, styled with
+Tailwind CSS v4 plus hand-written CSS. Deployed on Vercel: every push to `main`
+on GitHub triggers a rebuild of the live site; other branches get preview URLs.
 
-## Development Server
+## Where things live
 
-A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
+- `src/content.ts` — almost all site text: projects, thoughts, experience,
+  "Currently" items, signature line, contact links. Edit here first.
+- `src/App.tsx` — order of the page sections.
+- `src/components/home/` — one component per section.
+- `src/components/home/SpotifyEmbed.tsx` — the "Listening" Spotify player
+  (set `spotifyPlaylistUrl` in `content.ts`).
+- `src/hooks/useBackgroundAudio.ts` — looping site soundtrack and sound toggle.
+- `src/index.css` — global styles, theme colours, fonts, section layouts.
+- `public/` — images and audio served as-is (`/images/...`, `/audio/...`).
+- `index.html` — page title, description and link-preview tags.
 
-- Preview URL: The user can access the running app through the preview panel
-- Hot reload: Changes to source files are reflected immediately
+## Commands (pnpm, Node 22)
 
-## Project Structure
+- `pnpm install` — install dependencies
+- `pnpm dev` — local dev server with hot reload
+- `pnpm typecheck` — TypeScript check
+- `pnpm build` — production build into `dist/` (git-ignored; Vercel builds its own)
 
-This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
+## Notes
 
-- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work
-- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
-- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
-- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
-- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
-- `.mise.toml` - Toolchain versions for Node.js and pnpm
-
-## Dependencies
-
-- Runtime: React 19 and React DOM 19
-- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
-- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
-- Formatting: oxfmt
-
-## Styling
-
-This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss';`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
-
-`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
-
-## Code quality
-
-- Use double quotes for strings containing apostrophes (`"We're here to help"`), or escape them in single-quoted strings. An unescaped apostrophe in a single-quoted string breaks the build.
-- Ensure JSX tags are closed and braces are balanced.
+- Images and audio are stored with Git LFS (see `.gitattributes`); Vercel's
+  Git LFS setting must stay on or images break.
+- Use double quotes for strings containing apostrophes.
 - Export components as default exports.
