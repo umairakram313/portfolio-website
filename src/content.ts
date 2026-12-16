@@ -250,7 +250,7 @@ export const CURRENTS: CurrentSignal[] = [
     // Paste the share link of the one-song Spotify playlist here
     // (Spotify → playlist → Share → Copy link to playlist).
     // Change the song in Spotify and the site updates on its own.
-    spotifyPlaylistUrl: "",
+    spotifyPlaylistUrl: "https://open.spotify.com/playlist/4bEhqxuA0QNKbMpXlf3gB8",
   },
   {
     id: "building",

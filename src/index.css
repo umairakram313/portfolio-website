@@ -1931,8 +1931,7 @@ header,
 
 .current-signal-spotify {
   width: 100%;
-  max-width: 26rem;
-  min-height: 152px;
+  min-height: 80px;
   margin-top: 0.75rem;
 }
 
@@ -2034,7 +2033,7 @@ header,
   }
 
   .current-signal-track {
-    grid-column: 1 / span 4;
+    grid-column: 1 / span 3;
     grid-row: 3;
   }
 

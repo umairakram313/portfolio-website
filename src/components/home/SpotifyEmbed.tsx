@@ -81,7 +81,7 @@ export default function SpotifyEmbed({
         hostRef.current.replaceChildren(target)
         api.createController(
           target,
-          { uri, width: "100%", height: 152 },
+          { uri, width: "100%", height: 80 },
           (created) => {
             if (cancelled) {
               created.destroy()
