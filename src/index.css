@@ -1930,7 +1930,9 @@ header,
 }
 
 .current-signal-spotify {
+  /* Spotify's compact player crops its controls below ~300px wide. */
   width: 100%;
+  max-width: 28rem;
   min-height: 80px;
   margin-top: 0.75rem;
 }
@@ -1990,7 +1992,8 @@ header,
   }
 
   .current-signal-primary,
-  .current-signal-route {
+  .current-signal-route,
+  .current-signal-track {
     grid-column: 1 / -1;
   }
 }
@@ -2033,7 +2036,7 @@ header,
   }
 
   .current-signal-track {
-    grid-column: 1 / span 3;
+    grid-column: 1 / span 5;
     grid-row: 3;
   }
 
