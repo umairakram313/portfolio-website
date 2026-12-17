@@ -6,8 +6,8 @@
  * one song: the most recently added one wins (ties go to the later position).
  *
  * Needs SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET in Vercel's environment
- * variables. Responses are cached on Vercel's CDN for 5 minutes, so a song
- * change in Spotify shows up on the site within a few minutes.
+ * variables. Responses are cached on Vercel's CDN for 15 seconds, so a song
+ * change in Spotify shows up on the site within about a minute.
  */
 
 type SpotifyImage = { url: string; width: number | null }
@@ -125,7 +125,10 @@ function json(body: unknown, status: number, cacheSeconds: number) {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": `public, max-age=60, s-maxage=${cacheSeconds}, stale-while-revalidate=86400`,
+      // Browsers always ask again; Vercel's CDN reuses an answer briefly so
+      // visits don't each hit Spotify, and serves the old one at most once
+      // more while it fetches the new one in the background.
+      "Cache-Control": `public, max-age=0, s-maxage=${cacheSeconds}, stale-while-revalidate=60`,
     },
   })
 }
@@ -154,7 +157,7 @@ export async function GET(request: Request) {
         url: playable.external_urls?.spotify ?? null,
       },
       200,
-      300,
+      15,
     )
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500
