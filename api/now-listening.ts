@@ -148,28 +148,46 @@ export async function GET(request: Request) {
   }
 
   try {
-    const token = await getAccessToken()
-    const entries = await getPlaylistEntries(playlistId, token)
+    let entries: PlaylistEntry[]
+    try {
+      entries = await getPlaylistEntries(playlistId, await getAccessToken())
+    } catch (error) {
+      // Spotify refused (token rejected, rate limit, brief outage): get a
+      // fresh token and try once more.
+      if (!(error instanceof HttpError) || error.status !== 502) throw error
+      cachedToken = null
+      entries = await getPlaylistEntries(playlistId, await getAccessToken())
+    }
+
     const playable = pickMostRecent(entries)
-    if (!playable?.uri) return json({ error: "The playlist is empty" }, 404)
+    if (!playable?.uri) {
+      lastGoodSong.delete(playlistId)
+      return json({ error: "The playlist is empty" }, 404)
+    }
 
     const isEpisode = playable.type === "episode"
-    return json(
-      {
-        uri: playable.uri,
-        name: playable.name ?? "",
-        artists: isEpisode
-          ? [playable.show?.name ?? ""].filter(Boolean)
-          : (playable.artists ?? []).map((artist) => artist.name),
-        image: pickImage(isEpisode ? (playable.images ?? playable.show?.images) : playable.album?.images),
-        url: playable.external_urls?.spotify ?? null,
-      },
-      200,
-      15,
-    )
+    const song = {
+      uri: playable.uri,
+      name: playable.name ?? "",
+      artists: isEpisode
+        ? [playable.show?.name ?? ""].filter(Boolean)
+        : (playable.artists ?? []).map((artist) => artist.name),
+      image: pickImage(isEpisode ? (playable.images ?? playable.show?.images) : playable.album?.images),
+      url: playable.external_urls?.spotify ?? null,
+    }
+    lastGoodSong.set(playlistId, song)
+    return json(song, 200, 15)
   } catch (error) {
+    // Spotify hiccup: keep showing the last song we found rather than the
+    // fallback card. Not cached, so the next visit asks Spotify again.
+    const remembered = lastGoodSong.get(playlistId)
+    if (remembered) return json(remembered, 200)
+
     const status = error instanceof HttpError ? error.status : 500
     const message = error instanceof Error ? error.message : "Unknown error"
     return json({ error: message }, status)
   }
 }
+
+/** Last song found per playlist, kept while this server instance is warm. */
+const lastGoodSong = new Map<string, unknown>()

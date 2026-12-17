@@ -53,17 +53,48 @@ function loadSpotifyApi() {
   return apiPromise
 }
 
-/** Asks our serverless function which song in the playlist to feature. */
+/** Waits between lookup attempts; cut short if the component unmounts. */
+const RETRY_DELAYS_MS = [1000, 3000]
+
+function wait(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(resolve, ms)
+    signal.addEventListener("abort", () => {
+      window.clearTimeout(timer)
+      reject(new DOMException("Aborted", "AbortError"))
+    })
+  })
+}
+
+class EmptyPlaylistError extends Error {}
+
+/**
+ * Asks our serverless function which song in the playlist to feature.
+ * A failed lookup (Spotify slow or briefly down) is retried twice before the
+ * fallback card shows; an empty playlist shows the fallback straight away.
+ */
 async function fetchNowListening(playlistId: string, signal: AbortSignal) {
-  const res = await fetch(
-    `${NOW_LISTENING_ENDPOINT}?playlist=${encodeURIComponent(playlistId)}`,
-    { signal },
-  )
-  const isJson = res.headers.get("content-type")?.includes("application/json")
-  if (!res.ok || !isJson) throw new Error(`Now listening lookup failed (${res.status})`)
-  const data = (await res.json()) as Partial<NowListening>
-  if (!data.uri) throw new Error("Now listening lookup returned no song")
-  return data as NowListening
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(
+        `${NOW_LISTENING_ENDPOINT}?playlist=${encodeURIComponent(playlistId)}`,
+        { signal, cache: "no-store" },
+      )
+      const isJson = res.headers.get("content-type")?.includes("application/json")
+      if (res.status === 404 && isJson) throw new EmptyPlaylistError("Playlist is empty")
+      if (!res.ok || !isJson) throw new Error(`Now listening lookup failed (${res.status})`)
+      const data = (await res.json()) as Partial<NowListening>
+      if (!data.uri) throw new Error("Now listening lookup returned no song")
+      return data as NowListening
+    } catch (error) {
+      const retryable =
+        !signal.aborted &&
+        !(error instanceof EmptyPlaylistError) &&
+        attempt < RETRY_DELAYS_MS.length
+      if (!retryable) throw error
+      await wait(RETRY_DELAYS_MS[attempt], signal)
+    }
+  }
 }
 
 /** Turns a playlist share link (or a spotify: URI) into a spotify: URI. */
