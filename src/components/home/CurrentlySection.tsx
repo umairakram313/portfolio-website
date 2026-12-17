@@ -44,6 +44,8 @@ export default function CurrentlySection({
                   <SpotifyEmbed
                     uri={spotifyUri}
                     title="Currently listening on Spotify"
+                    fallbackName={signal.primary}
+                    fallbackArtist={signal.secondary}
                     onPlayingChange={onExternalPlaybackChange}
                   />
                 ) : (

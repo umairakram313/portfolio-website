@@ -1943,6 +1943,77 @@ header,
   border-radius: 12px;
 }
 
+/* Shown instead of the Spotify player when Spotify can't be reached. */
+.spotify-fallback {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 80px;
+  margin-top: 0.75rem;
+  padding: 0.5rem;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  text-decoration: none;
+  transition: filter 0.2s ease;
+}
+
+.spotify-fallback:hover,
+.spotify-fallback:focus-visible {
+  filter: brightness(1.08);
+}
+
+.spotify-fallback-art {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--accent-foreground) 18%, transparent);
+}
+
+.spotify-fallback-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.spotify-fallback-name,
+.spotify-fallback-artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.spotify-fallback-name {
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.spotify-fallback-artist {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.spotify-fallback-open {
+  flex: none;
+  padding-right: 0.5rem;
+  font-family: 'DM Mono', monospace;
+  font-size: var(--text-metadata);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 380px) {
+  .spotify-fallback-open {
+    display: none;
+  }
+}
+
 .current-signal-track .current-signal-mark {
   width: 100%;
   height: 0.65rem;

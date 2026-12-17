@@ -12,6 +12,9 @@ on GitHub triggers a rebuild of the live site; other branches get preview URLs.
 - `src/components/home/` — one component per section.
 - `src/components/home/SpotifyEmbed.tsx` — the "Listening" Spotify player
   (set `spotifyPlaylistUrl` in `content.ts`).
+- `api/now-listening.ts` — Vercel function that picks the song to show from
+  that playlist (most recently added). Needs `SPOTIFY_CLIENT_ID` and
+  `SPOTIFY_CLIENT_SECRET` in Vercel's environment variables.
 - `src/hooks/useBackgroundAudio.ts` — looping site soundtrack and sound toggle.
 - `src/index.css` — global styles, theme colours, fonts, section layouts.
 - `public/` — images and audio served as-is (`/images/...`, `/audio/...`).

@@ -247,9 +247,12 @@ export const CURRENTS: CurrentSignal[] = [
     order: 4,
     priority: "secondary",
     presentation: "track",
-    // Paste the share link of the one-song Spotify playlist here
+    // Paste the share link of the public Spotify playlist here
     // (Spotify → playlist → Share → Copy link to playlist).
-    // Change the song in Spotify and the site updates on its own.
+    // The site shows the most recently added song in it, with that song's
+    // own artwork, and updates within a few minutes of a change in Spotify.
+    // Needs SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET set in Vercel
+    // (see api/now-listening.ts); without them the orange card below shows.
     spotifyPlaylistUrl: "https://open.spotify.com/playlist/4bEhqxuA0QNKbMpXlf3gB8",
   },
   {
