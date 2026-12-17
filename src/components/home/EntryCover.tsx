@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react"
+import UaLogoStroke from "../UaLogoStroke"
 
 const COVER_EXIT_DURATION_MS = 900
-const ENTRY_REVEAL_DELAY_MS = 1900
+// The logo draws on (0.25–1.8s), then the name follows; Enter appears after.
+const ENTRY_REVEAL_DELAY_MS = 2200
 const REDUCED_MOTION_REVEAL_DELAY_MS = 1700
 const REDUCED_MOTION_EXIT_DURATION_MS = 30
 
@@ -74,16 +76,18 @@ export default function EntryCover({ onEnter, onExited }: EntryCoverProps) {
 
       <div className="entry-cover-frame">
         <div className="entry-cover-identity">
-          <span className="archive-registration-mark" aria-hidden="true" />
           <p>Umair Akram</p>
           <p className="entry-cover-context">2026 — Islamabad, PK</p>
         </div>
 
         <div className="entry-cover-title-group">
-          <p className="entry-cover-name" aria-hidden="true">
-            <span>Umair</span>
-            <span>Akram</span>
-          </p>
+          <div className="entry-cover-lockup">
+            <UaLogoStroke className="entry-cover-logo" />
+            <p className="entry-cover-name" aria-hidden="true">
+              <span>Umair</span>
+              <span>Akram</span>
+            </p>
+          </div>
           <div className="entry-cover-disciplines">
             <span>Engineering</span>
             <span>Systems</span>
