@@ -871,6 +871,14 @@ header,
   color: var(--accent);
 }
 
+.site-mark-logo {
+  display: block;
+  width: auto;
+  height: 20px;
+  color: var(--foreground);
+  flex: none;
+}
+
 .archive-registration-mark {
   position: relative;
   width: 1px;

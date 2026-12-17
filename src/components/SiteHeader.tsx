@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { NAV_LINKS } from "../content"
+import UaLogo from "./UaLogo"
 
 type Theme = "light" | "dark"
 
@@ -158,10 +159,7 @@ export default function SiteHeader({
             className="site-mark"
             aria-label="Umair Akram — home"
           >
-            <span
-              className="archive-registration-mark site-mark-registration"
-              aria-hidden="true"
-            />
+            <UaLogo className="site-mark-logo" />
             <span className="site-mark-name">Umair Akram</span>
           </a>
 
