@@ -3,6 +3,12 @@ import { NAV_LINKS } from "../content"
 
 type Theme = "light" | "dark"
 
+/** Mobile browser bar colour per theme; matches --background. */
+const THEME_COLORS: Record<Theme, string> = {
+  dark: "#0b0b0c",
+  light: "#f5f4f0",
+}
+
 type SiteHeaderProps = {
   soundEnabled: boolean
   onToggleSound: () => void
@@ -86,6 +92,11 @@ export default function SiteHeader({
   function toggleTheme() {
     document.documentElement.dataset.theme = nextTheme
     document.documentElement.style.colorScheme = nextTheme
+    for (const meta of document.querySelectorAll<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    )) {
+      meta.content = THEME_COLORS[nextTheme]
+    }
     try {
       localStorage.setItem("theme", nextTheme)
     } catch {
