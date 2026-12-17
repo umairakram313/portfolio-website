@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-const SOUNDTRACK_URL = `${import.meta.env.BASE_URL}audio/site-soundtrack.mp3`
+/** Serverless function that returns the song uploaded to the Vercel Blob store. */
+const SOUNDTRACK_ENDPOINT = "/api/soundtrack"
 const SOUND_PREFERENCE_KEY = "background-music-user-muted-v2"
 const LEGACY_SOUND_PREFERENCE_KEY = "background-music-muted"
 const FADE_DURATION_MS = 850
@@ -25,8 +26,19 @@ function clampVolume(volume: number) {
   return Math.min(Math.max(volume, 0), 1)
 }
 
+/** Asks /api/soundtrack for the most recently uploaded song's URL. */
+async function fetchSoundtrackUrl(signal: AbortSignal) {
+  const res = await fetch(SOUNDTRACK_ENDPOINT, { signal })
+  const isJson = res.headers.get("content-type")?.includes("application/json")
+  if (!res.ok || !isJson) throw new Error(`Soundtrack lookup failed (${res.status})`)
+  const data = (await res.json()) as { url?: string }
+  if (!data.url) throw new Error("Soundtrack lookup returned no file")
+  return data.url
+}
+
 /**
- * Plays the looping site soundtrack. Browsers block audio until the visitor
+ * Plays the looping site soundtrack, which is whichever song was most
+ * recently uploaded to the project's Vercel Blob store. Browsers block audio until the visitor
  * interacts, so playback starts on the first click, tap or key press.
  * While another player on the page (the Spotify embed) is playing, the
  * soundtrack fades out and resumes when that player stops.
@@ -37,7 +49,9 @@ export default function useBackgroundAudio() {
   const controllerRef = useRef<AudioController | null>(null)
 
   useEffect(() => {
-    const backgroundAudio = new Audio(SOUNDTRACK_URL)
+    const backgroundAudio = new Audio()
+    const abort = new AbortController()
+    let sourceReady = false
     let fadeFrame = 0
     let listeningForUnlock = false
     let playInFlight = false
@@ -48,10 +62,9 @@ export default function useBackgroundAudio() {
     backgroundAudio.loop = true
     backgroundAudio.preload = "auto"
     backgroundAudio.volume = 0
-    backgroundAudio.load()
 
     function canPlay() {
-      return !disposed && soundEnabledRef.current && !externalPlaying
+      return !disposed && sourceReady && soundEnabledRef.current && !externalPlaying
     }
 
     function cancelFade() {
@@ -154,13 +167,23 @@ export default function useBackgroundAudio() {
       },
     }
 
-    if (soundEnabledRef.current) {
-      addUnlockListeners()
-      play()
-    }
+    // If the lookup fails the page simply stays silent.
+    fetchSoundtrackUrl(abort.signal)
+      .then((url) => {
+        if (disposed) return
+        backgroundAudio.src = url
+        backgroundAudio.load()
+        sourceReady = true
+        if (soundEnabledRef.current) {
+          addUnlockListeners()
+          play()
+        }
+      })
+      .catch(() => {})
 
     return () => {
       disposed = true
+      abort.abort()
       ++requestId
       cancelFade()
       removeUnlockListeners()
