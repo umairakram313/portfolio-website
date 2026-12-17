@@ -120,15 +120,23 @@ function pickImage(images: SpotifyImage[] | undefined) {
   return (sorted.find((image) => (image.width ?? 0) >= 250) ?? sorted[sorted.length - 1]).url
 }
 
-function json(body: unknown, status: number, cacheSeconds: number) {
+/**
+ * Only a found song is cached. Errors (an empty playlist, Spotify down) are
+ * never cached, so adding a song to an empty playlist shows up on the next
+ * page load instead of the "empty" answer lingering on Vercel's CDN.
+ */
+function json(body: unknown, status: number, cacheSeconds = 0) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      // Browsers always ask again; Vercel's CDN reuses an answer briefly so
+      // Browsers always ask again; Vercel's CDN reuses a song briefly so
       // visits don't each hit Spotify, and serves the old one at most once
       // more while it fetches the new one in the background.
-      "Cache-Control": `public, max-age=0, s-maxage=${cacheSeconds}, stale-while-revalidate=60`,
+      "Cache-Control":
+        cacheSeconds > 0
+          ? `public, max-age=0, s-maxage=${cacheSeconds}, stale-while-revalidate=60`
+          : "no-store",
     },
   })
 }
@@ -136,14 +144,14 @@ function json(body: unknown, status: number, cacheSeconds: number) {
 export async function GET(request: Request) {
   const playlistId = new URL(request.url).searchParams.get("playlist") ?? ""
   if (!/^[A-Za-z0-9]{10,40}$/.test(playlistId)) {
-    return json({ error: "A valid playlist id is required" }, 400, 3600)
+    return json({ error: "A valid playlist id is required" }, 400)
   }
 
   try {
     const token = await getAccessToken()
     const entries = await getPlaylistEntries(playlistId, token)
     const playable = pickMostRecent(entries)
-    if (!playable?.uri) return json({ error: "The playlist is empty" }, 404, 60)
+    if (!playable?.uri) return json({ error: "The playlist is empty" }, 404)
 
     const isEpisode = playable.type === "episode"
     return json(
@@ -162,6 +170,6 @@ export async function GET(request: Request) {
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500
     const message = error instanceof Error ? error.message : "Unknown error"
-    return json({ error: message }, status, 60)
+    return json({ error: message }, status)
   }
 }
