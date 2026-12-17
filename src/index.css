@@ -165,7 +165,7 @@ header,
   left: 0;
   width: clamp(3rem, 9vw, 8rem);
   height: 2px;
-  background: var(--accent);
+  background: var(--subtle);
   opacity: 0;
   transform: translateX(-100%);
   animation: entry-trajectory 1.35s 0.75s cubic-bezier(0.65, 0, 0.35, 1)
@@ -180,18 +180,6 @@ header,
   width: 1px;
   transform: scaleY(0);
   animation: entry-line-vertical 1s 0.45s ease forwards;
-}
-
-.entry-cover-register {
-  position: absolute;
-  top: calc(27% - 3px);
-  left: calc(clamp(1.5rem, 4vw, 3.5rem) - 3px);
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--accent);
-  opacity: 0;
-  transform: rotate(45deg) scale(0.5);
-  animation: entry-register 0.7s 0.8s ease forwards;
 }
 
 .entry-cover-frame {
@@ -320,7 +308,6 @@ header,
 }
 
 .entry-cover-axis,
-.entry-cover-register,
 .entry-cover-identity,
 .entry-cover-logo .ua-stroke,
 .entry-cover-logo .ua-bar,
@@ -330,7 +317,6 @@ header,
 }
 
 .entry-cover.is-playing .entry-cover-axis,
-.entry-cover.is-playing .entry-cover-register,
 .entry-cover.is-playing .entry-cover-identity,
 .entry-cover.is-playing .entry-cover-logo .ua-stroke,
 .entry-cover.is-playing .entry-cover-logo .ua-bar,
@@ -464,13 +450,6 @@ header,
   }
 }
 
-@keyframes entry-register {
-  to {
-    opacity: 1;
-    transform: rotate(45deg) scale(1);
-  }
-}
-
 @keyframes entry-meta-reveal {
   to {
     opacity: 1;
@@ -544,7 +523,6 @@ header,
 
 @media (prefers-reduced-motion: reduce) {
   .entry-cover-axis,
-  .entry-cover-register,
   .entry-cover-identity,
   .entry-cover-name span,
   .entry-cover-disciplines span {
@@ -559,8 +537,7 @@ header,
     animation-delay: 0.1s;
   }
 
-  .entry-cover-axis-vertical,
-  .entry-cover-register {
+  .entry-cover-axis-vertical {
     animation-delay: 0.25s;
   }
 
@@ -710,10 +687,14 @@ header,
   padding-inline: clamp(0.7rem, 2vw, 1.5rem);
 }
 
+:root[data-theme='light'] .site-header.is-scrolled .site-header-shell {
+  border-color: rgba(11, 11, 12, 0.14);
+}
+
 .site-header.is-scrolled .site-header-shell {
   max-width: 78rem;
   background: color-mix(in srgb, var(--background) 87%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 1.4rem;
   box-shadow: 0 0.6rem 1.8rem rgb(0 0 0 / 10%);
   backdrop-filter: blur(12px);
@@ -926,6 +907,34 @@ header,
   }
 }
 
+/* Brand pill: the logo's rounded crossbar, used as the small marker motif.
+   The one rounded element in an otherwise square 2px-radius system. */
+.brand-pill,
+.experience-marker,
+.thought-meta span + span::before,
+.current-signal-statement .current-signal-mark,
+.current-signal-exploration .current-signal-mark,
+.current-signal-route .current-signal-mark::after,
+.project-index-entry.is-active::before,
+.contact-archive-pill {
+  width: 10px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+/* Shared hover underline: with a white/ink accent, a colour change alone is
+   too subtle, so hovers that brighten text also underline it. */
+.site-mark:hover .site-mark-name,
+.site-mark:focus-visible .site-mark-name,
+.project-repository-link:hover,
+.thought-featured h3 a:hover,
+.thought-secondary h3 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
 /* Personal archive mark */
 .site-mark {
   display: inline-grid;
@@ -949,24 +958,6 @@ header,
   height: 20px;
   color: var(--foreground);
   flex: none;
-}
-
-.archive-registration-mark {
-  position: relative;
-  width: 1px;
-  height: 0.85rem;
-  background: var(--accent);
-}
-
-.archive-registration-mark::after {
-  content: '';
-  position: absolute;
-  top: 0.12rem;
-  left: 0.18rem;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 
 .site-mark-name {
@@ -1050,7 +1041,7 @@ header,
   bottom: 9%;
   width: 24%;
   z-index: -1;
-  background: var(--accent);
+  background: var(--subtle);
   transform: rotate(2.4deg) translateX(4px);
   opacity: 0.9;
   transition: right 0.8s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1118,7 +1109,7 @@ header,
 .hero-registration::after {
   content: '';
   position: absolute;
-  background: var(--accent);
+  background: var(--subtle);
 }
 
 .hero-registration::before {
@@ -1306,8 +1297,9 @@ header,
   background: var(--background);
 }
 .projects-index { grid-area: index; min-width: 0; border-bottom: 1px solid var(--border); }
-.project-index-entry { border-top: 1px solid var(--border); transition: border-color 0.2s ease; }
-.project-index-entry.is-active { border-top-color: var(--accent); }
+.project-index-entry { position: relative; border-top: 1px solid var(--border); transition: border-color 0.2s ease; }
+.project-index-entry.is-active { border-top-color: var(--subtle); }
+.project-index-entry.is-active::before { content: ''; position: absolute; top: -2.5px; left: 0; }
 
 .project-index-button {
   display: grid;
@@ -1378,7 +1370,7 @@ header,
   transform: rotate(-0.65deg);
 }
 
-.project-artifact-accent { position: absolute; right: 0; bottom: 7%; z-index: -1; width: 23%; height: 48%; background: var(--accent); opacity: 0.88; transform: rotate(1.5deg); }
+.project-artifact-accent { position: absolute; right: 0; bottom: 7%; z-index: -1; width: 23%; height: 48%; background: var(--subtle); opacity: 0.88; transform: rotate(1.5deg); }
 
 .project-artifact-image-wrap {
   position: relative;
@@ -1403,7 +1395,7 @@ header,
 
 .project-artifact-image { display: block; width: 100%; height: 100%; object-fit: cover; }
 .project-artifact-registration { position: absolute; top: 0.65rem; left: 0.55rem; width: 17px; height: 17px; }
-.project-artifact-registration::before, .project-artifact-registration::after { content: ''; position: absolute; background: var(--accent); }
+.project-artifact-registration::before, .project-artifact-registration::after { content: ''; position: absolute; background: var(--subtle); }
 .project-artifact-registration::before { top: 8px; left: 0; width: 17px; height: 1px; }
 .project-artifact-registration::after { top: 0; left: 8px; width: 1px; height: 17px; }
 
@@ -1533,17 +1525,14 @@ header,
 
 .thought-meta span + span {
   position: relative;
-  padding-left: 1rem;
+  padding-left: 1.1rem;
 }
 
 .thought-meta span + span::before {
   content: '';
   position: absolute;
-  top: 0.65em;
+  top: calc(0.75em - 2px);
   left: 0;
-  width: 0.35rem;
-  height: 1px;
-  background: var(--accent);
 }
 
 .thought-featured h3 {
@@ -1718,9 +1707,6 @@ header,
 
 .experience-marker {
   display: block;
-  width: 0.5rem;
-  height: 1px;
-  background: var(--accent);
 }
 
 .experience-entry-incoming .experience-period {
@@ -1728,7 +1714,7 @@ header,
 }
 
 .experience-entry-incoming .experience-marker {
-  width: 1.25rem;
+  width: 20px;
 }
 
 .experience-category {
@@ -1808,6 +1794,9 @@ header,
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   .experience-entry:hover .experience-record h3 {
     color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 
   .experience-entry:hover .experience-organization {
@@ -1815,7 +1804,7 @@ header,
   }
 
   .experience-entry:hover .experience-marker {
-    width: 1.25rem;
+    width: 20px;
   }
 
   .experience-record h3,
@@ -1990,9 +1979,7 @@ header,
 }
 
 .current-signal-statement .current-signal-mark {
-  width: 38%;
-  height: 1px;
-  background: var(--accent);
+  display: block;
 }
 
 .current-signal-exploration h3 {
@@ -2003,10 +1990,8 @@ header,
 }
 
 .current-signal-exploration .current-signal-mark {
-  width: 1px;
-  height: 3rem;
+  display: block;
   margin-left: 55%;
-  background: var(--accent);
 }
 
 .current-signal-spotify {
@@ -2128,12 +2113,8 @@ header,
 .current-signal-route .current-signal-mark::after {
   content: '';
   position: absolute;
-  top: -2px;
+  top: -1.5px;
   right: 0;
-  width: 5px;
-  height: 5px;
-  background: var(--accent);
-  transform: rotate(45deg);
 }
 
 @media (min-width: 560px) {
@@ -2220,6 +2201,9 @@ header,
 
   .current-signal:hover h3 {
     color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
   }
 }
 
@@ -2325,6 +2309,7 @@ header,
 .signature-trajectory-bet {
   stroke: var(--accent);
   stroke-width: 1.25;
+  stroke-linecap: round;
 }
 
 .signature-divider {
@@ -2534,11 +2519,11 @@ header,
   justify-self: start;
   align-items: center;
   width: fit-content;
-  padding-left: 0.8rem;
+  padding-left: 1.2rem;
   color: var(--muted-foreground);
 }
 
-.contact-archive-registration {
+.contact-archive-pill {
   position: absolute;
   top: 50%;
   left: 0;

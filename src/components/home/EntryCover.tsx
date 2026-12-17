@@ -71,7 +71,6 @@ export default function EntryCover({ onEnter, onExited }: EntryCoverProps) {
       <div className="entry-cover-atmosphere" aria-hidden="true">
         <span className="entry-cover-axis entry-cover-axis-horizontal" />
         <span className="entry-cover-axis entry-cover-axis-vertical" />
-        <span className="entry-cover-register" />
       </div>
 
       <div className="entry-cover-frame">

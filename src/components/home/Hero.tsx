@@ -19,7 +19,7 @@ export default function Hero() {
       <div className="hero-composition">
         <div className="hero-title anim-fade-up delay-100">
           <h1 className="font-display font-light text-[clamp(52px,8vw,108px)] leading-[0.92] tracking-[-0.02em] text-foreground">
-            Umair
+            <span className="text-secondary-foreground">Umair</span>
             <br />
             <em className="text-accent not-italic">Akram.</em>
           </h1>
