@@ -38,9 +38,8 @@ export default function Hero() {
           </div>
           <div className="anim-fade-up delay-400 mt-5 max-w-[460px]">
             <p className="hero-supporting-copy text-[15px] leading-[1.7] font-light">
-              Graduate of NUST&apos;s College of E&amp;ME, working across
-              engineering, software and AI while exploring systems, culture, and
-              the ideas that connect them.
+              Working across engineering, software and AI while exploring systems, 
+              culture, and the ideas that connect them.
             </p>
           </div>
           <div className="anim-fade-up delay-500 mt-8 flex items-center gap-6">
